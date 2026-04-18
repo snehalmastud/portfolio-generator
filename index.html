@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Portfolio Generator — by Snehal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#2563eb;
+  --bg:#f8fafc;
+  --surface:#ffffff;
+  --border:#e2e8f0;
+  --text:#0f172a;
+  --muted:#64748b;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+h1,h2,h3,h4,h5{font-family:'Syne',sans-serif}
+
+/* ---- NAV ---- */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.85rem 2rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:200;backdrop-filter:blur(8px)}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-0.5px}
+.logo span{color:var(--accent)}
+.badge{background:#eff6ff;color:var(--accent);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;font-family:'Syne',sans-serif;letter-spacing:.5px;border:1px solid #bfdbfe}
+
+/* ---- LAYOUT ---- */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 57px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto}
+.main{padding:2rem;overflow-y:auto;max-width:860px}
+
+/* ---- STEPS NAV ---- */
+.step-nav{display:flex;flex-direction:column;gap:4px}
+.step-item{display:flex;align-items:center;gap:.7rem;padding:.6rem .8rem;border-radius:8px;cursor:pointer;font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;color:var(--muted);transition:all .2s;border:none;background:none;width:100%;text-align:left;letter-spacing:.2px}
+.step-item:hover{background:#f1f5f9;color:var(--text)}
+.step-item.active{background:#eff6ff;color:var(--accent)}
+.step-item.done{color:#16a34a}
+.step-num{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.step-item.done .step-num{background:#16a34a;border-color:#16a34a;color:#fff}
+.step-item.active .step-num{background:var(--accent);border-color:var(--accent);color:#fff}
+.sidebar-divider{height:1px;background:var(--border);margin:1rem 0}
+.sidebar-tip{font-size:.75rem;color:var(--muted);line-height:1.5;padding:.6rem .8rem;background:#f8fafc;border-radius:8px;border:1px solid var(--border)}
+
+/* ---- PANELS ---- */
+.panel{display:none}
+.panel.active{display:block}
+.panel-title{font-size:1.4rem;font-weight:800;margin-bottom:.3rem;letter-spacing:-.5px}
+.panel-sub{color:var(--muted);font-size:.88rem;margin-bottom:1.8rem}
+
+/* ---- CARDS ---- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.2rem;box-shadow:var(--shadow)}
+.card-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1.2rem;display:flex;align-items:center;gap:.5rem}
+.card-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px;display:inline-block}
+
+/* ---- FORM ---- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.field{margin-bottom:.9rem}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:.35rem;font-family:'Syne',sans-serif;letter-spacing:.5px;text-transform:uppercase}
+.field input,.field textarea,.field select{width:100%;padding:.55rem .85rem;font-size:.88rem;font-family:'DM Sans',sans-serif;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);transition:border .15s,box-shadow .15s;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.field textarea{resize:vertical;min-height:80px;line-height:1.6}
+.req{color:#ef4444;margin-left:2px}
+
+/* ---- TAGS ---- */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:5px;padding:.5rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;min-height:42px;cursor:text;transition:border .15s}
+.tag-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.tag{display:inline-flex;align-items:center;gap:3px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:20px;padding:2px 8px 2px 10px;font-size:.78rem;font-weight:500;color:var(--accent)}
+.tag-rm{background:none;border:none;cursor:pointer;color:#93c5fd;font-size:14px;line-height:1;padding:0;display:flex;align-items:center}
+.tag-rm:hover{color:var(--accent)}
+.tag-input{border:none;background:none;outline:none;font-size:.85rem;font-family:'DM Sans',sans-serif;color:var(--text);min-width:100px;flex:1;padding:2px}
+
+/* ---- ENTRY CARDS ---- */
+.entry{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:.8rem;position:relative}
+.entry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.entry-label{font-family:'Syne',sans-serif;font-size:.78rem;font-weight:700;color:var(--accent)}
+.rm-btn{background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--muted);font-size:13px;padding:3px 8px;transition:all .15s;display:flex;align-items:center;gap:3px;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:600}
+.rm-btn:hover{background:#fff1f2;border-color:#fecaca;color:#ef4444}
+.add-btn{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;padding:.65rem;border:1.5px dashed var(--border);border-radius:8px;background:none;color:var(--muted);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.add-btn:hover{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+
+/* ---- THEME GRID ---- */
+.theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-bottom:1.2rem}
+.theme-opt{border:2px solid var(--border);border-radius:8px;padding:.7rem .5rem;cursor:pointer;text-align:center;transition:all .2s;background:var(--surface)}
+.theme-opt:hover{border-color:var(--accent);transform:translateY(-1px)}
+.theme-opt.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.theme-swatch{height:22px;border-radius:5px;margin-bottom:.4rem}
+.theme-name{font-size:.7rem;font-family:'Syne',sans-serif;font-weight:700;color:var(--muted)}
+.theme-opt.sel .theme-name{color:var(--accent)}
+
+/* ---- COLOR PICKERS ---- */
+.color-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.color-field{display:flex;flex-direction:column;gap:.35rem}
+.color-field label{font-size:.72rem;font-weight:600;color:var(--muted);font-family:'Syne',sans-serif;letter-spacing:.5px;text-transform:uppercase}
+.color-field input[type=color]{width:52px;height:36px;border:1px solid var(--border);border-radius:8px;cursor:pointer;padding:3px;background:var(--bg)}
+
+/* ---- FONT / LAYOUT BTNS ---- */
+.opt-group{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem}
+.opt-btn{padding:.4rem 1rem;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:.8rem;background:var(--surface);color:var(--muted);font-family:'Syne',sans-serif;font-weight:600;transition:all .15s}
+.opt-btn:hover{border-color:var(--accent);color:var(--accent)}
+.opt-btn.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ---- PREVIEW ---- */
+.preview-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);height:460px;background:#fff}
+.preview-wrap iframe{width:100%;height:100%;border:none}
+.preview-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.preview-bar-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+.preview-bar-title::before{content:'';width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block}
+
+/* ---- BUTTONS ---- */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1.2rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all .15s;letter-spacing:.3px;text-decoration:none}
+.btn:hover{background:var(--bg)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{opacity:.88;background:var(--accent)}
+.btn-success{background:#16a34a;color:#fff;border-color:#16a34a}
+.btn-success:hover{opacity:.9;background:#16a34a}
+.actions{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;padding-top:1.2rem;border-top:1px solid var(--border)}
+
+/* ---- FAB ---- */
+.fab{position:fixed;right:2rem;bottom:2rem;z-index:300;display:none}
+.fab-btn{display:flex;align-items:center;gap:.5rem;padding:.75rem 1.4rem;background:#16a34a;color:#fff;border:none;border-radius:30px;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(22,163,74,.4);transition:all .2s;letter-spacing:.3px}
+.fab-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(22,163,74,.5)}
+.fab-btn:active{transform:scale(.97)}
+
+/* ---- PROGRESS BAR ---- */
+.progress-bar{height:3px;background:var(--border);border-radius:2px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease}
+
+/* ---- RESPONSIVE ---- */
+@media(max-width:700px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Portfolio<span>Gen</span></div>
+  <span class="badge">MADE BY SNEHAL</span>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="step-nav" id="step-nav">
+      <button class="step-item active" onclick="goStep(0)" id="snav-0"><span class="step-num">1</span>Basic Info</button>
+      <button class="step-item" onclick="goStep(1)" id="snav-1"><span class="step-num">2</span>Experience</button>
+      <button class="step-item" onclick="goStep(2)" id="snav-2"><span class="step-num">3</span>Projects</button>
+      <button class="step-item" onclick="goStep(3)" id="snav-3"><span class="step-num">4</span>Style & Theme</button>
+      <button class="step-item" onclick="goStep(4)" id="snav-4"><span class="step-num">5</span>Preview & Download</button>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-tip">
+      💡 Fill all sections for the best portfolio. You can skip optional fields.
+    </div>
+    <div class="sidebar-divider"></div>
+    <button class="btn btn-success" style="width:100%;justify-content:center;margin-top:.2rem" onclick="downloadZip()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 7l3 3 3-3M2 12v1.5A1.5 1.5 0 003.5 15h9a1.5 1.5 0 001.5-1.5V12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download ZIP
+    </button>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:20%"></div></div>
+
+    <!-- PANEL 0: BASIC INFO -->
+    <div class="panel active" id="panel-0">
+      <div class="panel-title">Basic Information</div>
+      <div class="panel-sub">Start with the essentials — your name, title, and how people can reach you.</div>
+      <div class="card">
+        <div class="card-title">Personal Details</div>
+        <div class="grid2">
+          <div class="field"><label>Full Name <span class="req">*</span></label><input id="f-name" placeholder="e.g. Priya Sharma" oninput="save()"/></div>
+          <div class="field"><label>Job Title <span class="req">*</span></label><input id="f-title" placeholder="e.g. Full Stack Developer" oninput="save()"/></div>
+          <div class="field"><label>Email <span class="req">*</span></label><input id="f-email" type="email" placeholder="you@email.com" oninput="save()"/></div>
+          <div class="field"><label>Phone</label><input id="f-phone" placeholder="+91 98765 43210" oninput="save()"/></div>
+          <div class="field"><label>Location</label><input id="f-location" placeholder="Mumbai, India" oninput="save()"/></div>
+          <div class="field"><label>Education</label><input id="f-edu" placeholder="B.Tech CS, IIT Bombay, 2022" oninput="save()"/></div>
+        </div>
+        <div class="field"><label>About / Bio <span class="req">*</span></label><textarea id="f-bio" rows="3" placeholder="Write 2–3 sentences about yourself, your passion, and what you do..." oninput="save()"></textarea></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Social Links</div>
+        <div class="grid2">
+          <div class="field"><label>LinkedIn URL</label><input id="f-linkedin" placeholder="https://linkedin.com/in/..." oninput="save()"/></div>
+          <div class="field"><label>GitHub URL</label><input id="f-github" placeholder="https://github.com/..." oninput="save()"/></div>
+          <div class="field"><label>Portfolio / Website</label><input id="f-website" placeholder="https://yoursite.com" oninput="save()"/></div>
+          <div class="field"><label>Twitter / X</label><input id="f-twitter" placeholder="https://twitter.com/..." oninput="save()"/></div>
+        </div>
+      </div>
+      <div class="actions">
+        <span></span>
+        <button class="btn btn-primary" onclick="goStep(1)">Next: Experience →</button>
+      </div>
+    </div>
+
+    <!-- PANEL 1: EXPERIENCE & SKILLS -->
+    <div class="panel" id="panel-1">
+      <div class="panel-title">Experience & Skills</div>
+      <div class="panel-sub">Add your work history and the skills you've built along the way.</div>
+      <div class="card">
+        <div class="card-title">Work Experience</div>
+        <div id="exp-list"></div>
+        <button class="add-btn" onclick="addExp()">+ Add Experience</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Skills</div>
+        <div class="field">
+          <label>Add skills — press Enter or comma to add each one</label>
+          <div class="tag-wrap" id="skills-wrap" onclick="document.getElementById('skill-inp').focus()">
+            <input class="tag-input" id="skill-inp" placeholder="e.g. React, Node.js, Python..." onkeydown="skillKey(event)"/>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="goStep(0)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(2)">Next: Projects →</button>
+      </div>
+    </div>
+
+    <!-- PANEL 2: PROJECTS -->
+    <div class="panel" id="panel-2">
+      <div class="panel-title">Projects</div>
+      <div class="panel-sub">Showcase the work you're most proud of.</div>
+      <div class="card">
+        <div class="card-title">Your Projects</div>
+        <div id="proj-list"></div>
+        <button class="add-btn" onclick="addProj()">+ Add Project</button>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Next: Style →</button>
+      </div>
+    </div>
+
+    <!-- PANEL 3: STYLE -->
+    <div class="panel" id="panel-3">
+      <div class="panel-title">Style & Theme</div>
+      <div class="panel-sub">Pick a color palette, font, and layout that reflects your personality.</div>
+      <div class="card">
+        <div class="card-title">Color Theme</div>
+        <div class="theme-grid" id="theme-grid"></div>
+        <div class="color-row">
+          <div class="color-field">
+            <label>Custom Accent</label>
+            <input type="color" id="accent-pick" value="#2563eb" oninput="setCustomColor(this.value)"/>
+          </div>
+          <div class="color-field">
+            <label>Custom Background</label>
+            <input type="color" id="bg-pick" value="#ffffff" oninput="setCustomBg(this.value)"/>
+          </div>
+          <div class="color-field">
+            <label>Custom Text</label>
+            <input type="color" id="text-pick" value="#0f172a" oninput="setCustomText(this.value)"/>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Typography</div>
+        <div class="field">
+          <label>Font Pair</label>
+          <div class="opt-group" id="font-btns"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Layout Style</div>
+        <div class="field">
+          <label>Choose a layout</label>
+          <div class="opt-group" id="layout-btns"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="goStep(2)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(4);renderPreview()">Preview Portfolio →</button>
+      </div>
+    </div>
+
+    <!-- PANEL 4: PREVIEW & DOWNLOAD -->
+    <div class="panel" id="panel-4">
+      <div class="panel-title">Preview & Download</div>
+      <div class="panel-sub">Your portfolio is ready! Preview it below and download the source code.</div>
+      <div class="preview-bar">
+        <span class="preview-bar-title">Live Preview</span>
+        <div style="display:flex;gap:.6rem">
+          <button class="btn" onclick="renderPreview()">↻ Refresh</button>
+          <button class="btn btn-success" onclick="downloadZip()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 7l3 3 3-3M2 12v1.5A1.5 1.5 0 003.5 15h9a1.5 1.5 0 001.5-1.5V12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download ZIP
+          </button>
+        </div>
+      </div>
+      <div class="preview-wrap"><iframe id="preview-iframe" title="Portfolio Preview"></iframe></div>
+      <div class="actions">
+        <button class="btn" onclick="goStep(3)">← Edit Style</button>
+        <button class="btn btn-success" onclick="downloadZip()">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 7l3 3 3-3M2 12v1.5A1.5 1.5 0 003.5 15h9a1.5 1.5 0 001.5-1.5V12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download Source ZIP
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- FAB -->
+<div class="fab" id="dl-fab">
+  <button class="fab-btn" onclick="downloadZip()">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 7l3 3 3-3M2 12v1.5A1.5 1.5 0 003.5 15h9a1.5 1.5 0 001.5-1.5V12" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Download ZIP
+  </button>
+</div>
+
+<script>
+// ===== STATE =====
+let data = {
+  name:'', title:'', email:'', phone:'', location:'', bio:'', education:'',
+  linkedin:'', github:'', website:'', twitter:'',
+  skills:[], experience:[], projects:[],
+  style:{ accent:'#2563eb', bg:'#ffffff', textColor:'#0f172a', font:'Modern', layout:'Classic' }
+};
+let currentStep = 0;
+
+// ===== THEMES =====
+const themes = [
+  {name:'Ocean',   accent:'#2563eb', bg:'#ffffff', text:'#0f172a'},
+  {name:'Emerald', accent:'#059669', bg:'#ffffff', text:'#0f172a'},
+  {name:'Midnight',accent:'#6366f1', bg:'#0f172a', text:'#f1f5f9'},
+  {name:'Rose',    accent:'#e11d48', bg:'#ffffff', text:'#0f172a'},
+  {name:'Amber',   accent:'#d97706', bg:'#fffbeb', text:'#1c1917'},
+  {name:'Slate',   accent:'#475569', bg:'#f8fafc', text:'#0f172a'},
+  {name:'Violet',  accent:'#7c3aed', bg:'#fdf4ff', text:'#1e1b4b'},
+  {name:'Cyber',   accent:'#06b6d4', bg:'#020617', text:'#e2e8f0'},
+];
+
+// ===== FONTS =====
+const fonts = [
+  {name:'Modern',    head:"'Poppins',sans-serif",    body:"'DM Sans',sans-serif"},
+  {name:'Editorial', head:"'Playfair Display',serif", body:"'Lora',serif"},
+  {name:'Technical', head:"'Fira Code',monospace",   body:"'Fira Code',monospace"},
+  {name:'Friendly',  head:"'Nunito',sans-serif",      body:"'Nunito',sans-serif"},
+  {name:'Luxe',      head:"'Cormorant Garamond',serif",body:"'Jost',sans-serif"},
+];
+
+// ===== LAYOUTS =====
+const layouts = ['Classic','Minimal','Bold','Cards','Timeline'];
+
+// ===== STEP NAV =====
+function goStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===n));
+  document.querySelectorAll('[id^="snav-"]').forEach((t,i) => {
+    t.classList.remove('active');
+    if(i < n) t.classList.add('done');
+    if(i === n) t.classList.add('active');
+  });
+  const pct = ((n+1)/5)*100;
+  document.getElementById('progress').style.width = pct + '%';
+  document.getElementById('dl-fab').style.display = n >= 2 ? 'block' : 'none';
+  if(n === 4) renderPreview();
+  save();
+}
+
+// ===== SAVE =====
+function save() {
+  data.name     = gv('f-name');
+  data.title    = gv('f-title');
+  data.email    = gv('f-email');
+  data.phone    = gv('f-phone');
+  data.location = gv('f-location');
+  data.bio      = gv('f-bio');
+  data.education= gv('f-edu');
+  data.linkedin = gv('f-linkedin');
+  data.github   = gv('f-github');
+  data.website  = gv('f-website');
+  data.twitter  = gv('f-twitter');
+}
+function gv(id) { const el=document.getElementById(id); return el?el.value:''; }
+
+// ===== SKILLS =====
+function skillKey(e) {
+  const inp = document.getElementById('skill-inp');
+  if (e.key==='Enter' || e.key===',') {
+    e.preventDefault();
+    const val = inp.value.replace(',','').trim();
+    if (val && !data.skills.includes(val)) { data.skills.push(val); renderSkills(); }
+    inp.value = '';
+  } else if (e.key==='Backspace' && inp.value==='' && data.skills.length) {
+    data.skills.pop(); renderSkills();
+  }
+}
+function renderSkills() {
+  const wrap = document.getElementById('skills-wrap');
+  wrap.querySelectorAll('.tag').forEach(t => t.remove());
+  data.skills.forEach((s,i) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = `${s}<button class="tag-rm" onclick="rmSkill(${i})">×</button>`;
+    wrap.insertBefore(tag, document.getElementById('skill-inp'));
+  });
+}
+function rmSkill(i) { data.skills.splice(i,1); renderSkills(); }
+
+// ===== EXPERIENCE =====
+let expCount = 0;
+function addExp() {
+  expCount++;
+  const id = expCount;
+  data.experience.push({id, role:'', company:'', duration:'', location:'', desc:''});
+  const el = document.createElement('div');
+  el.className = 'entry'; el.id = 'exp-' + id;
+  el.innerHTML = `
+    <div class="entry-head">
+      <span class="entry-label">Experience #${id}</span>
+      <button class="rm-btn" onclick="rmExp(${id})">✕ Remove</button>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Job Title</label><input placeholder="Software Engineer" oninput="updateExp(${id})"/></div>
+      <div class="field"><label>Company</label><input placeholder="Infosys Ltd." oninput="updateExp(${id})"/></div>
+      <div class="field"><label>Duration</label><input placeholder="Jan 2022 – Present" oninput="updateExp(${id})"/></div>
+      <div class="field"><label>Location</label><input placeholder="Pune, India" oninput="updateExp(${id})"/></div>
+    </div>
+    <div class="field"><label>Key Achievements / Description</label><textarea rows="2" placeholder="Describe what you built, achieved, or led..." oninput="updateExp(${id})"></textarea></div>`;
+  document.getElementById('exp-list').appendChild(el);
+}
+function updateExp(id) {
+  const el = document.getElementById('exp-' + id);
+  const ins = el.querySelectorAll('input, textarea');
+  const idx = data.experience.findIndex(e => e.id === id);
+  if (idx >= 0) data.experience[idx] = {id, role:ins[0].value, company:ins[1].value, duration:ins[2].value, location:ins[3].value, desc:ins[4].value};
+}
+function rmExp(id) { document.getElementById('exp-'+id).remove(); data.experience = data.experience.filter(e => e.id !== id); }
+
+// ===== PROJECTS =====
+let projCount = 0;
+function addProj() {
+  projCount++;
+  const id = projCount;
+  data.projects.push({id, name:'', stack:'', live:'', repo:'', desc:''});
+  const el = document.createElement('div');
+  el.className = 'entry'; el.id = 'proj-' + id;
+  el.innerHTML = `
+    <div class="entry-head">
+      <span class="entry-label">Project #${id}</span>
+      <button class="rm-btn" onclick="rmProj(${id})">✕ Remove</button>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Project Name</label><input placeholder="E-Commerce Platform" oninput="updateProj(${id})"/></div>
+      <div class="field"><label>Tech Stack</label><input placeholder="React, Node.js, MongoDB" oninput="updateProj(${id})"/></div>
+      <div class="field"><label>Live Demo URL</label><input placeholder="https://..." oninput="updateProj(${id})"/></div>
+      <div class="field"><label>GitHub / Source URL</label><input placeholder="https://github.com/..." oninput="updateProj(${id})"/></div>
+    </div>
+    <div class="field"><label>Description</label><textarea rows="2" placeholder="What does this project do? What problem does it solve?" oninput="updateProj(${id})"></textarea></div>`;
+  document.getElementById('proj-list').appendChild(el);
+}
+function updateProj(id) {
+  const el = document.getElementById('proj-' + id);
+  const ins = el.querySelectorAll('input, textarea');
+  const idx = data.projects.findIndex(p => p.id === id);
+  if (idx >= 0) data.projects[idx] = {id, name:ins[0].value, stack:ins[1].value, live:ins[2].value, repo:ins[3].value, desc:ins[4].value};
+}
+function rmProj(id) { document.getElementById('proj-'+id).remove(); data.projects = data.projects.filter(p => p.id !== id); }
+
+// ===== THEME INIT =====
+function initThemes() {
+  const c = document.getElementById('theme-grid');
+  themes.forEach((t,i) => {
+    const d = document.createElement('div');
+    d.className = 'theme-opt' + (i===0?' sel':'');
+    d.innerHTML = `<div class="theme-swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent}88)"></div><div class="theme-name">${t.name}</div>`;
+    d.onclick = () => {
+      document.querySelectorAll('.theme-opt').forEach(x => x.classList.remove('sel'));
+      d.classList.add('sel');
+      data.style.accent = t.accent; data.style.bg = t.bg; data.style.textColor = t.text;
+      document.getElementById('accent-pick').value = t.accent;
+      document.getElementById('bg-pick').value = t.bg;
+      document.getElementById('text-pick').value = t.text;
+    };
+    c.appendChild(d);
+  });
+}
+function setCustomColor(v) { data.style.accent = v; }
+function setCustomBg(v)    { data.style.bg = v; }
+function setCustomText(v)  { data.style.textColor = v; }
+
+// ===== FONT INIT =====
+function initFonts() {
+  const c = document.getElementById('font-btns');
+  fonts.forEach((f,i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn' + (i===0?' sel':'');
+    b.textContent = f.name;
+    b.onclick = () => {
+      data.style.font = f.name;
+      document.querySelectorAll('#font-btns .opt-btn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    };
+    c.appendChild(b);
+  });
+}
+
+// ===== LAYOUT INIT =====
+function initLayouts() {
+  const c = document.getElementById('layout-btns');
+  layouts.forEach((l,i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn' + (i===0?' sel':'');
+    b.textContent = l;
+    b.onclick = () => {
+      data.style.layout = l;
+      document.querySelectorAll('#layout-btns .opt-btn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+    };
+    c.appendChild(b);
+  });
+}
+
+// ===== PORTFOLIO HTML GENERATOR =====
+function genPortfolio() {
+  save();
+  const s = data.style;
+  const fontObj = fonts.find(f => f.name === s.font) || fonts[0];
+  const isDark = ['#0f172a','#020617','#111827','#1e1b4b'].includes(s.bg);
+  const cardBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.03)';
+  const borderCol = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
+  const mutedText = isDark ? '#94a3b8' : '#64748b';
+  const shadowCol = isDark ? 'rgba(0,0,0,.5)' : 'rgba(0,0,0,.08)';
+
+  const isMinimal  = s.layout === 'Minimal';
+  const isBold     = s.layout === 'Bold';
+  const isCards    = s.layout === 'Cards';
+  const isTimeline = s.layout === 'Timeline';
+
+  const expHTML = data.experience.filter(e => e.role || e.company).map(e => `
+    <div class="exp-item">
+      <div class="exp-dot"></div>
+      <div class="exp-body">
+        <div class="exp-top">
+          <strong>${e.role || ''}</strong>
+          ${e.duration ? `<span class="exp-dur">${e.duration}</span>` : ''}
+        </div>
+        ${e.company ? `<div class="exp-co">${e.company}${e.location ? ' · ' + e.location : ''}</div>` : ''}
+        ${e.desc ? `<p class="exp-desc">${e.desc}</p>` : ''}
+      </div>
+    </div>`).join('');
+
+  const projHTML = data.projects.filter(p => p.name).map(p => `
+    <div class="proj-card">
+      <div class="proj-top">
+        <strong class="proj-name">${p.name}</strong>
+        ${p.stack ? `<span class="proj-badge">${p.stack}</span>` : ''}
+      </div>
+      ${p.desc ? `<p class="proj-desc">${p.desc}</p>` : ''}
+      <div class="proj-links">
+        ${p.live ? `<a href="${p.live}" target="_blank" class="proj-link">Live Demo →</a>` : ''}
+        ${p.repo ? `<a href="${p.repo}" target="_blank" class="proj-link">GitHub →</a>` : ''}
+      </div>
+    </div>`).join('');
+
+  const skillsHTML = data.skills.length
+    ? `<div class="skills-row">${data.skills.map(s => `<span class="skill">${s}</span>`).join('')}</div>` : '';
+
+  const socialLinks = [
+    data.github   && `<a href="${data.github}" target="_blank" class="social-link">GitHub</a>`,
+    data.linkedin && `<a href="${data.linkedin}" target="_blank" class="social-link">LinkedIn</a>`,
+    data.website  && `<a href="${data.website}" target="_blank" class="social-link">Website</a>`,
+    data.twitter  && `<a href="${data.twitter}" target="_blank" class="social-link">Twitter</a>`,
+  ].filter(Boolean).join('');
+
+  const heroAlign = isMinimal ? 'center' : 'left';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>${data.name || 'My Portfolio'}</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:wght@400;500&family=Fira+Code:wght@400;500&family=Nunito:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:${s.accent};
+  --bg:${s.bg};
+  --text:${s.textColor};
+  --muted:${mutedText};
+  --card:${cardBg};
+  --border:${borderCol};
+  --shadow:0 2px 12px ${shadowCol},0 8px 32px ${shadowCol};
+}
+html{scroll-behavior:smooth}
+body{font-family:${fontObj.body};background:var(--bg);color:var(--text);line-height:1.7;min-height:100vh}
+h1,h2,h3,h4{font-family:${fontObj.head};line-height:1.2}
+a{color:var(--accent);text-decoration:none;transition:opacity .2s}
+a:hover{opacity:.75}
+img{max-width:100%}
+
+nav{
+  position:sticky;top:0;z-index:100;
+  background:${isDark?'rgba(0,0,0,.7)':s.bg+'dd'};
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:.85rem 0;
+}
+.nav-inner{max-width:960px;margin:0 auto;padding:0 2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+.nav-brand{font-family:${fontObj.head};font-weight:700;font-size:1.05rem;color:var(--accent)}
+.nav-links{display:flex;gap:1.5rem}
+.nav-links a{font-size:.83rem;font-weight:500;color:var(--text);opacity:.7;letter-spacing:.3px}
+.nav-links a:hover{opacity:1}
+.nav-cta{padding:.38rem 1rem;background:var(--accent);color:${isDark?'#fff':'#fff'};border-radius:6px;font-size:.8rem;font-weight:600;opacity:1!important}
+.nav-cta:hover{opacity:.85!important}
+
+.wrap{max-width:960px;margin:0 auto;padding:0 2rem}
+section{padding:5rem 0 4.5rem}
+section+section{border-top:1px solid var(--border)}
+
+/* HERO */
+.hero{padding:${isBold?'7rem 0 6rem':'5.5rem 0 5rem'};text-align:${heroAlign}}
+${isBold?`.hero{background:linear-gradient(150deg,${s.accent}18,transparent 60%);border-bottom:1px solid var(--border)!important}`:''}
+.hero-eyebrow{font-size:.72rem;letter-spacing:3px;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:.9rem;font-family:${fontObj.head}}
+.hero h1{font-size:clamp(2.2rem,5.5vw,4rem);font-weight:700;letter-spacing:-1.5px;margin-bottom:.5rem;line-height:1.1}
+.hero h1 span{color:var(--accent)}
+.hero-role{font-size:1.1rem;font-weight:400;color:var(--muted);margin-bottom:1.5rem}
+.hero-bio{font-size:.97rem;color:var(--muted);max-width:560px;${isMinimal?'margin:0 auto 1.8rem':'margin-bottom:1.8rem'};line-height:1.8}
+.hero-meta{display:flex;gap:1.2rem;flex-wrap:wrap;margin-bottom:1.8rem;${isMinimal?'justify-content:center':''}}
+.hero-meta span{font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:.35rem}
+.hero-btns{display:flex;gap:.7rem;flex-wrap:wrap;${isMinimal?'justify-content:center':''}}
+.btn-hero-primary{padding:.55rem 1.3rem;background:var(--accent);color:#fff;border-radius:8px;font-weight:600;font-size:.88rem;font-family:${fontObj.head};letter-spacing:.3px}
+.btn-hero-secondary{padding:.55rem 1.3rem;border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-size:.88rem;font-weight:500;opacity:.85}
+.btn-hero-secondary:hover{opacity:1;border-color:var(--accent)}
+.social-links-hero{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.5rem;${isMinimal?'justify-content:center':''}}
+.social-link{padding:.35rem .9rem;border:1px solid var(--border);border-radius:20px;font-size:.78rem;font-weight:500;color:var(--text);opacity:.75;transition:all .2s}
+.social-link:hover{border-color:var(--accent);color:var(--accent);opacity:1}
+
+/* SECTION LABELS */
+.section-eyebrow{font-size:.7rem;letter-spacing:3px;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:.6rem;font-family:${fontObj.head}}
+.section-title{font-size:1.9rem;font-weight:700;margin-bottom:2.5rem;letter-spacing:-0.5px}
+
+/* EXPERIENCE */
+.exp-list{position:relative}
+${isTimeline?`.exp-list::before{content:'';position:absolute;left:11px;top:0;bottom:0;width:1px;background:var(--border)}`:''}
+.exp-item{display:flex;gap:1.2rem;margin-bottom:1.8rem;position:relative}
+.exp-dot{width:24px;height:24px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:.2rem;display:flex;align-items:center;justify-content:center}
+.exp-dot::after{content:'';width:8px;height:8px;border-radius:50%;background:${isDark?s.bg:'#fff'}}
+.exp-body{flex:1;${isCards?`background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;box-shadow:var(--shadow)`:''}}
+.exp-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem;margin-bottom:.2rem}
+.exp-top strong{font-size:1rem;font-weight:600}
+.exp-dur{font-size:.78rem;background:${s.accent}18;color:var(--accent);padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.exp-co{font-size:.85rem;color:var(--muted);margin-bottom:.4rem}
+.exp-desc{font-size:.88rem;color:var(--muted);line-height:1.7;margin-top:.4rem}
+
+/* SKILLS */
+.skills-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.skill{padding:.35rem .9rem;background:${s.accent}15;color:var(--accent);border-radius:20px;font-size:.83rem;font-weight:500;border:1px solid ${s.accent}30;transition:all .2s}
+.skill:hover{background:${s.accent}28}
+.edu-box{margin-top:2rem;padding:1.2rem 1.5rem;background:var(--card);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.edu-label{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.3rem}
+
+/* PROJECTS */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.3rem}
+.proj-card{padding:1.4rem;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.proj-card:hover{transform:translateY(-4px);box-shadow:0 12px 36px ${s.accent}25}
+.proj-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;margin-bottom:.6rem;flex-wrap:wrap}
+.proj-name{font-size:1rem;font-weight:600}
+.proj-badge{font-size:.7rem;background:${s.accent}18;color:var(--accent);padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0;line-height:1.6}
+.proj-desc{font-size:.86rem;color:var(--muted);line-height:1.7;margin-bottom:.9rem}
+.proj-links{display:flex;gap:.5rem;flex-wrap:wrap}
+.proj-link{font-size:.78rem;padding:.28rem .8rem;border:1px solid var(--border);border-radius:20px;color:var(--accent);font-weight:500;transition:all .15s}
+.proj-link:hover{background:${s.accent}18;border-color:${s.accent}50;opacity:1}
+
+/* CONTACT */
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+.contact-card{padding:1.1rem 1.3rem;background:var(--card);border:1px solid var(--border);border-radius:10px;transition:border-color .2s}
+.contact-card:hover{border-color:var(--accent)}
+.contact-label{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.3rem}
+.contact-val{font-size:.9rem;font-weight:500;word-break:break-all}
+.contact-val a{color:var(--text)}
+.contact-val a:hover{color:var(--accent);opacity:1}
+
+footer{text-align:center;padding:3rem 2rem;border-top:1px solid var(--border);color:var(--muted);font-size:.82rem}
+footer .made-by{color:var(--accent);font-weight:600}
+
+@media(max-width:600px){
+  .nav-links{display:none}
+  .hero h1{font-size:2.2rem}
+  .proj-grid{grid-template-columns:1fr}
+  .wrap{padding:0 1.2rem}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-brand">${data.name || 'Portfolio'}</span>
+    <div class="nav-links">
+      ${data.experience.length ? '<a href="#experience">Experience</a>' : ''}
+      ${data.skills.length    ? '<a href="#skills">Skills</a>' : ''}
+      ${data.projects.length  ? '<a href="#projects">Projects</a>' : ''}
+      ${data.email ? `<a href="mailto:${data.email}" class="nav-cta">Hire Me</a>` : '<a href="#contact" class="nav-cta">Contact</a>'}
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-eyebrow">Welcome — I'm</div>
+    <h1>${(data.name || 'Your Name').split(' ').map((w,i)=>i===0?`<span>${w}</span>`:w).join(' ')}</h1>
+    <div class="hero-role">${data.title || 'Developer & Creator'}</div>
+    ${(data.location||data.email) ? `<div class="hero-meta">${data.location?`<span>📍 ${data.location}</span>`:''}${data.email?`<span>✉ ${data.email}</span>`:''}${data.phone?`<span>📞 ${data.phone}</span>`:''}</div>` : ''}
+    <p class="hero-bio">${data.bio || 'Welcome to my portfolio. I build things for the web and beyond.'}</p>
+    <div class="hero-btns">
+      ${data.email ? `<a href="mailto:${data.email}" class="btn-hero-primary">Get In Touch</a>` : ''}
+      ${data.github ? `<a href="${data.github}" target="_blank" class="btn-hero-secondary">View GitHub</a>` : ''}
+    </div>
+    ${socialLinks ? `<div class="social-links-hero">${socialLinks}</div>` : ''}
+  </div>
+</section>
+
+${data.experience.length ? `
+<section id="experience">
+  <div class="wrap">
+    <div class="section-eyebrow">Career</div>
+    <h2 class="section-title">Work Experience</h2>
+    <div class="exp-list">${expHTML}</div>
+  </div>
+</section>` : ''}
+
+${(data.skills.length || data.education) ? `
+<section id="skills">
+  <div class="wrap">
+    <div class="section-eyebrow">What I Know</div>
+    <h2 class="section-title">Skills & Education</h2>
+    ${skillsHTML}
+    ${data.education ? `<div class="edu-box"><div class="edu-label">Education</div><div style="font-size:.95rem;font-weight:500">${data.education}</div></div>` : ''}
+  </div>
+</section>` : ''}
+
+${data.projects.length ? `
+<section id="projects">
+  <div class="wrap">
+    <div class="section-eyebrow">My Work</div>
+    <h2 class="section-title">Projects</h2>
+    <div class="proj-grid">${projHTML}</div>
+  </div>
+</section>` : ''}
+
+<section id="contact">
+  <div class="wrap">
+    <div class="section-eyebrow">Reach Out</div>
+    <h2 class="section-title">Contact</h2>
+    <div class="contact-grid">
+      ${data.email    ? `<div class="contact-card"><div class="contact-label">Email</div><div class="contact-val"><a href="mailto:${data.email}">${data.email}</a></div></div>` : ''}
+      ${data.phone    ? `<div class="contact-card"><div class="contact-label">Phone</div><div class="contact-val">${data.phone}</div></div>` : ''}
+      ${data.linkedin ? `<div class="contact-card"><div class="contact-label">LinkedIn</div><div class="contact-val"><a href="${data.linkedin}" target="_blank">View Profile →</a></div></div>` : ''}
+      ${data.github   ? `<div class="contact-card"><div class="contact-label">GitHub</div><div class="contact-val"><a href="${data.github}" target="_blank">View Repos →</a></div></div>` : ''}
+      ${data.website  ? `<div class="contact-card"><div class="contact-label">Website</div><div class="contact-val"><a href="${data.website}" target="_blank">Visit →</a></div></div>` : ''}
+      ${data.twitter  ? `<div class="contact-card"><div class="contact-label">Twitter / X</div><div class="contact-val"><a href="${data.twitter}" target="_blank">Follow →</a></div></div>` : ''}
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>${data.name || 'Portfolio'} © ${new Date().getFullYear()} &nbsp;·&nbsp; Built with ❤ by <span class="made-by">Snehal</span></p>
+</footer>
+
+</body>
+</html>`;
+}
+
+// ===== PREVIEW =====
+function renderPreview() {
+  const html = genPortfolio();
+  const blob = new Blob([html], {type:'text/html'});
+  const iframe = document.getElementById('preview-iframe');
+  if (iframe._blobUrl) URL.revokeObjectURL(iframe._blobUrl);
+  iframe._blobUrl = URL.createObjectURL(blob);
+  iframe.src = iframe._blobUrl;
+}
+
+// ===== DOWNLOAD ZIP =====
+async function downloadZip() {
+  save();
+  if (typeof JSZip === 'undefined') { alert('JSZip not loaded yet, please wait a moment and try again.'); return; }
+  const portfolioHtml = genPortfolio();
+  const name = data.name || 'Portfolio';
+  const slug = name.toLowerCase().replace(/\s+/g, '-');
+
+  const readme = `# ${name} — Portfolio
+
+A professional portfolio website generated by the Portfolio Generator.
+
+**Created by: Snehal**
+
+---
+
+## 🚀 Quick Start
+
+1. Open \`index.html\` in any web browser — it works offline, no build step needed.
+2. Or deploy instantly:
+   - **GitHub Pages**: Push to a repo → Settings → Pages → Deploy from branch
+   - **Netlify**: Drag & drop the folder at netlify.com/drop
+   - **Vercel**: Run \`npx vercel\` in the folder
+
+---
+
+## 📁 File Structure
+
+\`\`\`
+${slug}-portfolio/
+├── index.html     ← Your complete portfolio (all-in-one)
+└── README.md      ← This file
+\`\`\`
+
+All styles, scripts, and content are embedded in \`index.html\`.  
+Google Fonts are loaded from a CDN — you'll need internet for custom fonts.
+
+---
+
+## ✏️ Customization
+
+Open \`index.html\` in any text editor (VS Code recommended).
+
+- **Colors**: Search for \`--accent\`, \`--bg\`, \`--text\` in the \`<style>\` tag
+- **Content**: Edit the HTML sections directly
+- **Fonts**: Change the Google Fonts link and the CSS font-family variables
+- **Layout**: Adjust the CSS grid and flex properties
+
+---
+
+## 📄 License
+
+Free to use, modify, and deploy for personal and commercial use.
+
+---
+
+*Generated with Portfolio Generator · Crafted by Snehal · ${new Date().getFullYear()}*
+`;
+
+  const zip = new JSZip();
+  const folder = zip.folder(`${slug}-portfolio`);
+  folder.file('index.html', portfolioHtml);
+  folder.file('README.md', readme);
+
+  const blob = await zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${slug}-portfolio.zip`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// ===== INIT =====
+initThemes();
+initFonts();
+initLayouts();
+addExp();
+addProj();
+</script>
+</body>
+</html>
